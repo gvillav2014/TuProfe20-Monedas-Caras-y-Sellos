@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reto 7: Lanzamiento de 3 Monedas - Simulación Interactiva</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Tone.js para música relajante de fondo y efectos sonoros -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    :root {
+      --celeste-50: #f0f9ff;
+      --celeste-100: #e0f2fe;
+      --celeste-200: #bae6fd;
+      --celeste-300: #7dd3fc;
+      --celeste-400: #38bdf8;
+      --celeste-500: #0ea5e9;
+      --celeste-600: #0284c7;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #e0f7ff 0%, #bae6fd 48%, #7dd3fc 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Outfit', sans-serif;
+    }
+
+    /* Fondo decorativo con burbujas celestes suaves */
+    .bg-bubble {
+      position: fixed;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.75), rgba(125, 211, 252, 0.2));
+      pointer-events: none;
+      z-index: 0;
+      animation: floatBubble 14s ease-in-out infinite;
+    }
+
+    @keyframes floatBubble {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-22px) scale(1.04); }
+    }
+
+    /* Estilos de inputs para llenar espacios */
+    .blank-input {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-weight: 700;
+      border: 2px dashed #38bdf8;
+      background-color: #f0f9ff;
+      color: #0369a1;
+      border-radius: 0.65rem;
+      outline: none;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+    }
+
+    .blank-input:focus {
+      border-style: solid;
+      border-color: #0284c7;
+      background-color: #ffffff;
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25);
+      transform: translateY(-1px);
+    }
+
+    .blank-input.correct {
+      border-style: solid;
+      border-color: #10b981;
+      background-color: #ecfdf5;
+      color: #047857;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+    }
+
+    .blank-input.incorrect {
+      border-style: solid;
+      border-color: #f43f5e;
+      background-color: #fff1f2;
+      color: #be123c;
+      animation: shake 0.35s ease-in-out;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    /* Animaciones SVG del árbol */
+    .tree-edge {
+      stroke-dasharray: 220;
+      stroke-dashoffset: 0;
+      transition: stroke 0.3s ease, stroke-width 0.3s ease, opacity 0.3s ease;
+    }
+
+    .tree-edge-animate {
+      animation: drawLine 0.55s ease-out forwards;
+    }
+
+    @keyframes drawLine {
+      from { stroke-dashoffset: 220; opacity: 0.2; }
+      to { stroke-dashoffset: 0; opacity: 1; }
+    }
+
+    .tree-node {
+      transition: transform 0.25s ease, filter 0.25s ease;
+      cursor: pointer;
+    }
+
+    .tree-node:hover {
+      filter: drop-shadow(0 4px 8px rgba(2, 132, 199, 0.35));
+    }
+
+    .pop-in {
+      animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.82) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* Animación de moneda girando en el simulador final */
+    .coin-spin {
+      animation: flipCoin 0.7s ease-in-out;
+    }
+
+    @keyframes flipCoin {
+      0% { transform: rotateY(0deg) scale(1); }
+      50% { transform: rotateY(540deg) scale(1.18); }
+      100% { transform: rotateY(1080deg) scale(1); }
+    }
+
+    /* Pulso suave en botón desbloqueado */
+    .btn-unlocked {
+      animation: pulseGlow 2.2s infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 6px 18px rgba(14, 165, 233, 0.35); }
+      50% { box-shadow: 0 8px 26px rgba(14, 165, 233, 0.6); }
+    }
+
+    /* Barra de desplazamiento personalizada */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e0f2fe;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #7dd3fc;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #38bdf8;
+    }
+
+    /* Canvas de dibujo sobre el diagrama */
+    #drawCanvas.tool-active {
+      pointer-events: auto;
+      cursor: crosshair;
+    }
+    #drawCanvas.tool-inactive {
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 md:p-6 flex items-center justify-center">
+
+  <!-- Burbujas decorativas celestes -->
+  <div class="bg-bubble w-56 h-56 -top-12 -left-12" style="animation-delay: 0s;"></div>
+  <div class="bg-bubble w-72 h-72 -bottom-16 -right-12" style="animation-delay: 3s;"></div>
+  <div class="bg-bubble w-36 h-36 top-1/3 right-10" style="animation-delay: 6s;"></div>
+
+  <!-- Contenedor principal de la aplicación -->
+  <main class="relative z-10 w-full max-w-6xl bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border-4 border-sky-200 overflow-hidden flex flex-col">
+
+    <!-- ================= ENCABEZADO CELESTE ================= -->
+    <header class="bg-gradient-to-r from-sky-600 via-cyan-500 to-sky-500 text-white px-4 sm:px-7 py-4 relative overflow-hidden">
+      <!-- Detalle decorativo sutil -->
+      <div class="absolute inset-0 opacity-15 pointer-events-none" style="background-image: radial-gradient(circle at 20% 50%, white 2px, transparent 2px); background-size: 26px 26px;"></div>
+
+      <div class="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-2.5">
+        <div class="flex items-center gap-2.5">
+          <span class="bg-white text-sky-700 font-display font-extrabold text-xs sm:text-sm px-3.5 py-1 rounded-full shadow-sm tracking-wide">
+            RETO 7
+          </span>
+          <span class="bg-sky-800/35 border border-sky-200/40 text-sky-50 font-semibold text-xs sm:text-sm px-3.5 py-1 rounded-full">
+            <i class="fa-solid fa-coins mr-1.5 text-amber-300"></i>Lanzamiento de 3 Monedas
+          </span>
+        </div>
+
+        <!-- Controles de Música Relajante y Pista -->
+        <div class="flex items-center gap-2">
+          <button
+            id="musicToggleBtn"
+            type="button"
+            class="flex items-center gap-2 bg-white/20 hover:bg-white/30 active:scale-95 border border-white/40 text-white text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-full transition shadow-sm"
+            title="Activar o pausar música relajante"
+          >
+            <i id="musicIcon" class="fa-solid fa-music"></i>
+            <span id="musicLabel">Música: Activando...</span>
+          </button>
+
+          <button
+            id="hintBtn"
+            type="button"
+            class="flex items-center gap-1.5 bg-amber-400/90 hover:bg-amber-300 active:scale-95 text-sky-950 text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-full transition shadow-sm"
+            title="Ver una pista para este paso"
+          >
+            <i class="fa-solid fa-lightbulb"></i>
+            <span class="hidden sm:inline">Pista</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Enunciado del problema -->
+      <h1 class="relative z-10 text-center text-base sm:text-xl md:text-2xl font-display font-bold leading-snug drop-shadow-sm">
+        Se lanza <span class="bg-white/25 px-2 py-0.5 rounded-lg underline decoration-amber-300 decoration-2 underline-offset-4">3 monedas</span> sobre la mesa. ¿Cuántos elementos tiene el espacio muestral de este experimento?
+      </h1>
+    </header>
+
+    <!-- Barra de progreso celeste -->
+    <div class="w-full bg-sky-100 h-2">
+      <div id="progressBar" class="h-full bg-gradient-to-r from-cyan-400 to-sky-500 transition-all duration-500 rounded-r-full" style="width: 25%;"></div>
+    </div>
+
+    <!-- ================= CONTENIDO PRINCIPAL (2 COLUMNAS) ================= -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-sky-100 flex-1 bg-gradient-to-b from-sky-50/40 to-white">
+
+      <!-- PANEL IZQUIERDO: DESARROLLO PASO A PASO CON ESPACIOS PARA LLENAR -->
+      <div class="lg:col-span-5 p-4 sm:p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between border-b border-sky-100 pb-2.5 mb-4">
+            <h2 class="text-xs sm:text-sm font-extrabold tracking-wider text-sky-700 uppercase flex items-center gap-2">
+              <i class="fa-solid fa-list-check text-sky-500"></i>
+              Desarrollo Paso a Paso
+            </h2>
+            <span class="text-xs sm:text-sm font-serif italic text-sky-500/80 font-semibold">
+              P(A) = n(A) / n(&Omega;)
+            </span>
+          </div>
+
+          <!-- Lista dinámica de pasos -->
+          <div id="stepsContainer" class="space-y-4">
+            <!-- Se renderiza dinámicamente mediante JavaScript -->
+          </div>
+        </div>
+
+        <!-- Aviso de estado del paso actual -->
+        <div id="stepStatusBanner" class="mt-5 p-3 rounded-2xl border text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all bg-sky-50 border-sky-200 text-sky-800">
+          <i class="fa-solid fa-pen-to-square text-sky-500 text-base"></i>
+          <span>Completa los espacios resaltados para desbloquear el siguiente paso.</span>
+        </div>
+      </div>
+
+      <!-- PANEL DERECHO: ESQUEMA GRÁFICO (DIAGRAMA DE ÁRBOL + HERRAMIENTAS) -->
+      <div class="lg:col-span-7 p-4 sm:p-6 flex flex-col bg-white/70">
+        <!-- Cabecera del panel gráfico y barra de herramientas -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-xs sm:text-sm font-extrabold tracking-wider text-sky-700 uppercase flex items-center gap-2">
+            <i class="fa-solid fa-diagram-project text-sky-500"></i>
+            Esquema Gráfico
+          </h2>
+
+          <!-- Herramientas interactivas (Selector, Lápiz, Resaltador, Limpiar) -->
+          <div class="flex items-center gap-1.5 bg-sky-50 p-1.5 rounded-2xl border border-sky-200 shadow-sm">
+            <button type="button" data-tool="selector" class="tool-btn px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition bg-sky-500 text-white shadow-sm">
+              <i class="fa-solid fa-arrow-pointer"></i> Selector
+            </button>
+            <button type="button" data-tool="pencil" class="tool-btn px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition text-sky-700 hover:bg-sky-100">
+              <i class="fa-solid fa-pencil"></i> Lápiz
+            </button>
+            <button type="button" data-tool="highlighter" class="tool-btn px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition text-sky-700 hover:bg-sky-100">
+              <i class="fa-solid fa-highlighter"></i> Resaltador
+            </button>
+            <button id="clearDrawBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition" title="Borrar trazos">
+              <i class="fa-solid fa-eraser"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Título dinámico del nivel del árbol -->
+        <div class="text-center mb-2">
+          <span id="treeTitleBadge" class="inline-block bg-sky-100 text-sky-800 border border-sky-200 font-display font-bold text-xs sm:text-sm px-4 py-1 rounded-full">
+            Nivel 1: Moneda 1 (2 ramas)
+          </span>
+        </div>
+
+        <!-- Contenedor del SVG del Diagrama de Árbol + Canvas de dibujo -->
+        <div id="diagramWrapper" class="relative w-full flex-1 min-h-[300px] sm:min-h-[360px] rounded-2xl bg-gradient-to-br from-sky-50/70 via-white to-cyan-50/60 border-2 border-sky-100 flex items-center justify-center overflow-hidden p-2">
+          <svg id="treeSvg" viewBox="0 0 700 410" class="w-full h-full max-h-[390px] select-none" aria-label="Diagrama de árbol del lanzamiento de 3 monedas">
+            <!-- Renderizado dinámicamente -->
+          </svg>
+
+          <!-- Canvas transparente superpuesto para lápiz y resaltador -->
+          <canvas id="drawCanvas" class="absolute inset-0 w-full h-full tool-inactive"></canvas>
+        </div>
+
+        <!-- Simulador interactivo extra (se activa al completar el Paso 4) -->
+        <div id="coinSimBox" class="hidden mt-4 p-3.5 rounded-2xl bg-gradient-to-r from-sky-100 via-cyan-50 to-sky-100 border-2 border-sky-300 flex flex-wrap items-center justify-between gap-3 pop-in">
+          <div class="flex items-center gap-3">
+            <div id="simCoinsDisplay" class="flex items-center gap-2">
+              <div class="w-10 h-10 rounded-full bg-amber-400 border-2 border-amber-600 text-amber-950 font-extrabold flex items-center justify-center shadow">C</div>
+              <div class="w-10 h-10 rounded-full bg-amber-400 border-2 border-amber-600 text-amber-950 font-extrabold flex items-center justify-center shadow">C</div>
+              <div class="w-10 h-10 rounded-full bg-slate-200 border-2 border-slate-500 text-slate-800 font-extrabold flex items-center justify-center shadow">S</div>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-sky-900 uppercase tracking-wide">Simulador de Lanzamiento</p>
+              <p id="simResultText" class="text-xs sm:text-sm text-sky-700 font-medium">¡Lanza las 3 monedas y mira qué rama se ilumina!</p>
+            </div>
+          </div>
+          <button id="tossCoinsBtn" type="button" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-md transition flex items-center gap-2">
+            <i class="fa-solid fa-dice"></i> Lanzar 3 Monedas
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ASISTENTE ROBOT CELESTE ================= -->
+    <section class="px-4 sm:px-6 py-3.5 bg-sky-50/80 border-t border-sky-100 flex items-center gap-3 sm:gap-4">
+      <!-- Robot SVG animado -->
+      <div id="robotAvatar" class="shrink-0 w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center">
+        <svg viewBox="0 0 80 80" class="w-full h-full drop-shadow-md">
+          <!-- Antena -->
+          <line x1="40" y1="18" x2="40" y2="9" stroke="#0284c7" stroke-width="3.5" stroke-linecap="round" />
+          <circle id="robotAntenna" cx="40" cy="7" r="4.5" fill="#fbbf24" />
+          <!-- Brazos -->
+          <line x1="12" y1="45" x2="20" y2="45" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" />
+          <line x1="60" y1="45" x2="68" y2="45" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" />
+          <!-- Cabeza/Cuerpo -->
+          <rect x="18" y="20" width="44" height="44" rx="13" fill="#ffffff" stroke="#38bdf8" stroke-width="3.5" />
+          <!-- Pantalla -->
+          <rect x="24" y="27" width="32" height="29" rx="7" fill="#0c4a6e" />
+          <!-- Ojos -->
+          <circle cx="34" cy="39" r="3.5" fill="#38bdf8" />
+          <circle cx="46" cy="39" r="3.5" fill="#38bdf8" />
+          <!-- Boca (cambia según estado) -->
+          <path id="robotMouth" d="M 35 48 Q 40 51 45 48" stroke="#7dd3fc" stroke-width="2.5" stroke-linecap="round" fill="none" />
+        </svg>
+      </div>
+
+      <!-- Globo de diálogo del asistente -->
+      <div class="flex-1 bg-white border-2 border-sky-200 rounded-2xl px-4 py-3 shadow-sm">
+        <p id="robotMessage" class="text-xs sm:text-sm md:text-base text-sky-900 font-medium leading-relaxed">
+          Construyamos el diagrama de árbol paso a paso. Completa los espacios de la primera moneda: tiene 2 opciones, Cara (C) o Sello (S).
+        </p>
+      </div>
+    </section>
+
+    <!-- ================= BARRA INFERIOR DE NAVEGACIÓN ================= -->
+    <footer class="bg-sky-100/90 px-4 sm:px-6 py-3.5 border-t border-sky-200 flex flex-wrap items-center justify-center gap-3">
+      <button
+        id="prevBtn"
+        type="button"
+        disabled
+        class="px-5 py-2.5 rounded-2xl font-bold text-sm flex items-center gap-2 transition bg-white/60 text-sky-400 border border-sky-200 cursor-not-allowed"
+      >
+        <i class="fa-solid fa-chevron-left"></i> Atrás
+      </button>
+
+      <div id="stepIndicator" class="px-5 py-2.5 rounded-2xl bg-sky-600 text-white font-display font-bold text-sm shadow-sm">
+        Paso 1/4
+      </div>
+
+      <button
+        id="nextBtn"
+        type="button"
+        disabled
+        class="flex-1 sm:flex-none sm:min-w-[240px] px-6 py-2.5 rounded-2xl font-display font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition bg-sky-300/70 text-white cursor-not-allowed border-2 border-sky-300"
+      >
+        <i class="fa-solid fa-lock"></i> Completa los espacios
+      </button>
+    </footer>
+  </main>
+
+  <!-- Canvas de confeti para celebración al completar el Reto -->
+  <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <script>
+    /* =========================================================================
+       1. ESTADO GLOBAL Y CONFIGURACIÓN DE LOS 4 PASOS
+       ========================================================================= */
+    const TOTAL_STEPS = 4;
+    let currentStep = 1;
+    let highestUnlockedStep = 1;
+    let highlightedCombo = null;
+
+    // Respuestas ingresadas por el estudiante (se conservan al navegar atrás/adelante)
+    const userAnswers = {
+      // Paso 1: Moneda 1 : [2] opciones ([C], [S])
+      s1_count: '',
+      s1_opt1: '',
+      s1_opt2: '',
+      // Paso 2: Con 2 monedas : [2] x [2] = [4] ramas
+      s2_a: '',
+      s2_b: '',
+      s2_res: '',
+      // Paso 3: Combinaciones faltantes en Ω
+      s3_ccs: '',
+      s3_css: '',
+      s3_scs: '',
+      s3_sss: '',
+      // Paso 4: n(Ω) = [2] x [2] x [2] = 2^[3] = [8] elementos
+      s4_a: '',
+      s4_b: '',
+      s4_c: '',
+      s4_exp: '',
+      s4_total: ''
+    };
+
+    // Validación esperada para cada espacio en blanco
+    const stepValidation = {
+      1: {
+        s1_count: ['2'],
+        s1_opt1: ['C'],
+        s1_opt2: ['S']
+      },
+      2: {
+        s2_a: ['2'],
+        s2_b: ['2'],
+        s2_res: ['4']
+      },
+      3: {
+        s3_ccs: ['CCS'],
+        s3_css: ['CSS'],
+        s3_scs: ['SCS'],
+        s3_sss: ['SSS']
+      },
+      4: {
+        s4_a: ['2'],
+        s4_b: ['2'],
+        s4_c: ['2'],
+        s4_exp: ['3'],
+        s4_total: ['8']
+      }
+    };
+
+    // Mensajes del robot y pistas para cada paso
+    const stepMeta = {
+      1: {
+        treeTitle: 'Nivel 1: Moneda 1 (2 ramas)',
+        introMsg: 'Construyamos el diagrama de árbol paso a paso. La primera moneda abre 2 caminos: Cara (C) o Sello (S). ¡Llena los espacios para continuar!',
+        solvedMsg: '¡Excelente! La primera moneda tiene 2 opciones (C y S). Ya puedes avanzar al siguiente paso.',
+        hint: 'Pista: Una moneda tiene 2 caras posibles. Escribe 2, luego C (Cara) y S (Sello).'
+      },
+      2: {
+        treeTitle: 'Nivel 2: Moneda 2 (4 ramas)',
+        introMsg: 'Al lanzar la segunda moneda, cada camino se duplica. Completa la multiplicación para hallar las combinaciones intermedias.',
+        solvedMsg: '¡Muy bien! Con 2 monedas tenemos 2 × 2 = 4 ramas en total. ¡Sigamos con la tercera moneda!',
+        hint: 'Pista: Si cada una de las 2 ramas anteriores se divide en 2, multiplica 2 × 2 = 4.'
+      },
+      3: {
+        treeTitle: 'Nivel 3: Moneda 3 (8 combinaciones)',
+        introMsg: 'La tercera moneda vuelve a duplicar cada camino. Sigue las ramas del diagrama de árbol y completa las 4 combinaciones faltantes de Ω.',
+        solvedMsg: '¡Genial! Has completado todas las combinaciones del espacio muestral Ω. Vamos al paso final.',
+        hint: 'Pista: Sigue las ramas que terminan en S (Sello): C-C-S, C-S-S, S-C-S y S-S-S.'
+      },
+      4: {
+        treeTitle: '¡Principio de Multiplicación: 2³ = 8!',
+        introMsg: 'Ahora contemos las ramas finales aplicando el principio de multiplicación. Completa la fórmula final para resolver el reto.',
+        solvedMsg: '¡Felicidades! Por el principio de multiplicación: 2 × 2 × 2 = 2³ = 8 elementos. ¡Ahora puedes probar el simulador de lanzamiento!',
+        hint: 'Pista: Son 3 monedas con 2 opciones cada una: 2 × 2 × 2 = 2³ = 8 elementos.'
+      }
+    };
+
+    const ALL_COMBOS = ['CCC', 'CCS', 'CSC', 'CSS', 'SCC', 'SCS', 'SSC', 'SSS'];
+
+    /* =========================================================================
+       2. MÚSICA RELAJANTE DE FONDO Y EFECTOS SONOROS (TONE.JS)
+       ========================================================================= */
+    let musicStarted = false;
+    let isMusicPlaying = false;
+    let ambientLoop = null;
+    let padSynth = null;
+    let pluckSynth = null;
+    let fxSynth = null;
+
+    function initAudioEngine() {
+      if (musicStarted) return;
+      try {
+        const reverb = new Tone.Reverb({ decay: 5.5, wet: 0.55 }).toDestination();
+        const delay = new Tone.FeedbackDelay('8n.', 0.28).connect(reverb);
+
+        // Sintetizador suave tipo pad celeste
+        padSynth = new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: 'sine' },
+          envelope: { attack: 1.8, decay: 1.2, sustain: 0.65, release: 3.0 }
+        }).connect(reverb);
+        padSynth.volume.value = -20;
+
+        // Melodía relajante tipo arpa/celesta
+        pluckSynth = new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: 'triangle' },
+          envelope: { attack: 0.04, decay: 0.6, sustain: 0.15, release: 1.8 }
+        }).connect(delay);
+        pluckSynth.volume.value = -16;
+
+        // Efectos sutiles de acierto
+        fxSynth = new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: 'sine' },
+          envelope: { attack: 0.01, decay: 0.25, sustain: 0.05, release: 0.6 }
+        }).connect(reverb);
+        fxSynth.volume.value = -12;
+
+        // Progresión relajante en Do Mayor / La Menor (ambiente tranquilo de estudio)
+        const chords = [
+          { pad: ['C4', 'E4', 'G4', 'B4'], arp: ['E5', 'G5', 'B5', 'G5'] },
+          { pad: ['A3', 'C4', 'E4', 'G4'], arp: ['E5', 'A5', 'G5', 'E5'] },
+          { pad: ['F3', 'A3', 'C4', 'E4'], arp: ['C5', 'E5', 'A5', 'E5'] },
+          { pad: ['G3', 'B3', 'D4', 'F4'], arp: ['D5', 'G5', 'B5', 'G5'] }
+        ];
+
+        let chordIdx = 0;
+        let beatIdx = 0;
+
+        Tone.Transport.bpm.value = 66;
+        ambientLoop = new Tone.Loop((time) => {
+          const current = chords[chordIdx];
+          if (beatIdx === 0) {
+            padSynth.triggerAttackRelease(current.pad, '1m', time);
+          }
+          const note = current.arp[beatIdx % current.arp.length];
+          pluckSynth.triggerAttackRelease(note, '4n', time);
+
+          beatIdx++;
+          if (beatIdx >= 4) {
+            beatIdx = 0;
+            chordIdx = (chordIdx + 1) % chords.length;
+          }
+        }, '2n');
+
+        musicStarted = true;
+      } catch (err) {
+        console.warn('Audio no disponible:', err);
+      }
+    }
+
+    async function toggleMusic(forceStart = false) {
+      try {
+        await Tone.start();
+        initAudioEngine();
+
+        if (forceStart && isMusicPlaying) return;
+
+        if (!isMusicPlaying) {
+          ambientLoop.start(0);
+          Tone.Transport.start();
+          isMusicPlaying = true;
+        } else if (!forceStart) {
+          Tone.Transport.pause();
+          isMusicPlaying = false;
+        }
+        updateMusicUI();
+      } catch (err) {
+        console.warn('No se pudo iniciar el audio:', err);
+      }
+    }
+
+    function updateMusicUI() {
+      const icon = document.getElementById('musicIcon');
+      const label = document.getElementById('musicLabel');
+      if (isMusicPlaying) {
+        icon.className = 'fa-solid fa-volume-high text-amber-200';
+        label.textContent = 'Música: Encendida';
+      } else {
+        icon.className = 'fa-solid fa-volume-xmark text-sky-200';
+        label.textContent = 'Música: Pausada';
+      }
+    }
+
+    function playSuccessChime(isBig = false) {
+      if (!musicStarted || !fxSynth) return;
+      try {
+        const now = Tone.now();
+        if (isBig) {
+          fxSynth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '4n', now);
+        } else {
+          fxSynth.triggerAttackRelease('G5', '16n', now);
+          fxSynth.triggerAttackRelease('C6', '8n', now + 0.08);
+        }
+      } catch (e) {}
+    }
+
+    function playErrorTone() {
+      if (!musicStarted || !fxSynth) return;
+      try {
+        fxSynth.triggerAttackRelease('E4', '16n', Tone.now());
+      } catch (e) {}
+    }
+
+    // Inicia la música relajante en la primera interacción del usuario (política de navegadores)
+    let autoStartTriggered = false;
+    function handleFirstInteraction() {
+      if (autoStartTriggered) return;
+      autoStartTriggered = true;
+      toggleMusic(true);
+      document.removeEventListener('pointerdown', handleFirstInteraction);
+      document.removeEventListener('keydown', handleFirstInteraction);
+    }
+    document.addEventListener('pointerdown', handleFirstInteraction);
+    document.addEventListener('keydown', handleFirstInteraction);
+
+    document.getElementById('musicToggleBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      autoStartTriggered = true;
+      toggleMusic(false);
+    });
+
+    /* =========================================================================
+       3. VERIFICACIÓN DE ESPACIOS EN BLANCO
+       ========================================================================= */
+    function isFieldCorrect(step, fieldId) {
+      const val = (userAnswers[fieldId] || '').trim().toUpperCase();
+      const allowed = stepValidation[step][fieldId];
+      return allowed.includes(val);
+    }
+
+    function isStepComplete(step) {
+      const fields = Object.keys(stepValidation[step]);
+      return fields.every((id) => isFieldCorrect(step, id));
+    }
+
+    /* =========================================================================
+       4. RENDERIZADO DEL PANEL IZQUIERDO (PASOS CON ESPACIOS PARA LLENAR)
+       ========================================================================= */
+    function createInputHTML(step, id, maxLength, widthClass, placeholder = '?') {
+      const val = userAnswers[id] || '';
+      const isCurrent = step === currentStep;
+      const correct = isFieldCorrect(step, id);
+
+      if (!isCurrent && correct) {
+        return `<span class="inline-flex items-center justify-center px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">${val}</span>`;
+      }
+
+      const statusClass = val === '' ? '' : (correct ? 'correct' : 'incorrect');
+      return `<input
+        type="text"
+        id="input_${id}"
+        data-step="${step}"
+        data-field="${id}"
+        value="${val}"
+        maxlength="${maxLength}"
+        autocomplete="off"
+        placeholder="${placeholder}"
+        class="blank-input ${widthClass} h-9 px-1 text-sm sm:text-base ${statusClass}"
+      />`;
+    }
+
+    function renderStepsPanel() {
+      const container = document.getElementById('stepsContainer');
+      container.innerHTML = '';
+
+      for (let s = 1; s <= currentStep; s++) {
+        const isCurrent = s === currentStep;
+        const solved = isStepComplete(s);
+        const card = document.createElement('div');
+
+        if (s === 4) {
+          card.className = `p-4 rounded-2xl border-2 transition-all pop-in ${
+            solved
+              ? 'bg-gradient-to-r from-amber-50 to-yellow-50 border-amber-300 shadow-md'
+              : 'bg-sky-50/80 border-sky-300 shadow-sm'
+          }`;
+        } else {
+          card.className = `p-3.5 sm:p-4 rounded-2xl border-l-4 transition-all ${
+            isCurrent
+              ? 'bg-sky-50/90 border-sky-500 shadow-sm pop-in'
+              : 'bg-slate-50/70 border-sky-200 opacity-85'
+          }`;
+        }
+
+        // Badge del paso
+        const badgeTitle = s === 4 ? 'Respuesta' : `Moneda ${s}`;
+        const badgeStyle = s === 4
+          ? 'bg-amber-400 text-amber-950'
+          : (isCurrent ? 'bg-sky-500 text-white' : 'bg-sky-100 text-sky-700');
+
+        let contentHTML = '';
+
+        if (s === 1) {
+          contentHTML = `
+            <div class="flex flex-wrap items-center gap-1.5 text-base sm:text-lg font-semibold text-slate-800 mt-2">
+              <span>Moneda 1 :</span>
+              ${createInputHTML(1, 's1_count', 1, 'w-10', '?')}
+              <span>opciones (</span>
+              ${createInputHTML(1, 's1_opt1', 1, 'w-10', 'C')}
+              <span>,</span>
+              ${createInputHTML(1, 's1_opt2', 1, 'w-10', 'S')}
+              <span>)</span>
+            </div>
+          `;
+        } else if (s === 2) {
+          contentHTML = `
+            <div class="flex flex-wrap items-center gap-1.5 text-base sm:text-lg font-semibold text-slate-800 mt-2">
+              <span>Con 2 monedas :</span>
+              ${createInputHTML(2, 's2_a', 1, 'w-10', '?')}
+              <span class="text-sky-600 font-extrabold">&times;</span>
+              ${createInputHTML(2, 's2_b', 1, 'w-10', '?')}
+              <span class="text-sky-600 font-extrabold">=</span>
+              ${createInputHTML(2, 's2_res', 1, 'w-10', '?')}
+              <span>ramas</span>
+            </div>
+          `;
+        } else if (s === 3) {
+          contentHTML = `
+            <div class="flex flex-wrap items-center gap-1.5 text-sm sm:text-base font-bold text-slate-800 mt-2 leading-loose">
+              <span class="font-serif text-lg text-sky-700">&Omega; = {</span>
+              <span class="px-1.5 py-0.5 rounded bg-white border border-sky-200 text-sky-900">CCC</span>,
+              ${createInputHTML(3, 's3_ccs', 3, 'w-16', '???')},
+              <span class="px-1.5 py-0.5 rounded bg-white border border-sky-200 text-sky-900">CSC</span>,
+              ${createInputHTML(3, 's3_css', 3, 'w-16', '???')},
+              <span class="px-1.5 py-0.5 rounded bg-white border border-sky-200 text-sky-900">SCC</span>,
+              ${createInputHTML(3, 's3_scs', 3, 'w-16', '???')},
+              <span class="px-1.5 py-0.5 rounded bg-white border border-sky-200 text-sky-900">SSC</span>,
+              ${createInputHTML(3, 's3_sss', 3, 'w-16', '???')}
+              <span class="font-serif text-lg text-sky-700">}</span>
+            </div>
+          `;
+        } else if (s === 4) {
+          contentHTML = `
+            <div class="flex flex-wrap items-center gap-1.5 text-base sm:text-lg font-bold text-emerald-900 mt-2">
+              <span class="font-serif italic text-sky-800">n(&Omega;) =</span>
+              ${createInputHTML(4, 's4_a', 1, 'w-9', '?')}
+              <span>&times;</span>
+              ${createInputHTML(4, 's4_b', 1, 'w-9', '?')}
+              <span>&times;</span>
+              ${createInputHTML(4, 's4_c', 1, 'w-9', '?')}
+              <span>=</span>
+              <span class="inline-flex items-start">
+                <span class="text-lg sm:text-xl">2</span>
+                <span class="-mt-2 ml-0.5">${createInputHTML(4, 's4_exp', 1, 'w-8 !h-7 text-xs', '?')}</span>
+              </span>
+              <span>=</span>
+              ${createInputHTML(4, 's4_total', 1, 'w-10', '?')}
+              <span>elementos</span>
+            </div>
+          `;
+        }
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full ${badgeStyle}">
+              <i class="fa-solid ${s === 4 ? 'fa-star' : 'fa-sparkles'}"></i>
+              ${badgeTitle}
+            </span>
+            ${solved ? '<span class="text-emerald-600 text-xs font-bold flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> ¡Completado!</span>' : ''}
+          </div>
+          ${contentHTML}
+        `;
+
+        container.appendChild(card);
+      }
+
+      // Asociar eventos a los inputs activos
+      container.querySelectorAll('.blank-input').forEach((input) => {
+        input.addEventListener('input', handleBlankInput);
+      });
+
+      // Enfocar automáticamente el primer espacio vacío del paso actual
+      const firstEmpty = Array.from(container.querySelectorAll(`.blank-input[data-step="${currentStep}"]`))
+        .find((el) => !isFieldCorrect(currentStep, el.dataset.field));
+      if (firstEmpty) {
+        setTimeout(() => firstEmpty.focus(), 60);
+      }
+    }
+
+    function handleBlankInput(e) {
+      const input = e.target;
+      const step = parseInt(input.dataset.step, 10);
+      const field = input.dataset.field;
+      const val = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      input.value = val;
+      userAnswers[field] = val;
+
+      const expectedLen = stepValidation[step][field][0].length;
+      const correct = isFieldCorrect(step, field);
+
+      input.classList.remove('correct', 'incorrect');
+      if (correct) {
+        input.classList.add('correct');
+        playSuccessChime(false);
+
+        // Pasar foco al siguiente espacio incompleto automáticamente
+        const inputs = Array.from(document.querySelectorAll(`.blank-input[data-step="${step}"]`));
+        const nextEmpty = inputs.find((el) => !isFieldCorrect(step, el.dataset.field));
+        if (nextEmpty) nextEmpty.focus();
+      } else if (val.length >= expectedLen) {
+        input.classList.add('incorrect');
+        playErrorTone();
+      }
+
+      // Actualizar árbol y controles en tiempo real
+      renderTreeDiagram();
+      updateControlsAndFeedback(true);
+    }
+
+    /* =========================================================================
+       5. RENDERIZADO DEL DIAGRAMA DE ÁRBOL (SVG INTERACTIVO)
+       ========================================================================= */
+    function renderTreeDiagram() {
+      const svg = document.getElementById('treeSvg');
+      const titleBadge = document.getElementById('treeTitleBadge');
+      titleBadge.textContent = stepMeta[currentStep].treeTitle;
+
+      const step4Solved = currentStep === 4 && isStepComplete(4);
+
+      // Coordenadas del árbol
+      const ini = { x: 65, y: 205 };
+      const m1 = [
+        { label: 'C', x: 185, y: 112 },
+        { label: 'S', x: 185, y: 298 }
+      ];
+      const m2 = [
+        { label: 'C', p: 0, x: 315, y: 66 },
+        { label: 'S', p: 0, x: 315, y: 158 },
+        { label: 'C', p: 1, x: 315, y: 252 },
+        { label: 'S', p: 1, x: 315, y: 344 }
+      ];
+      const m3 = [
+        { label: 'C', p: 0, x: 445, y: 42, combo: 'CCC' },
+        { label: 'S', p: 0, x: 445, y: 88, combo: 'CCS', field: 's3_ccs' },
+        { label: 'C', p: 1, x: 445, y: 134, combo: 'CSC' },
+        { label: 'S', p: 1, x: 445, y: 180, combo: 'CSS', field: 's3_css' },
+        { label: 'C', p: 2, x: 445, y: 226, combo: 'SCC' },
+        { label: 'S', p: 2, x: 445, y: 272, combo: 'SCS', field: 's3_scs' },
+        { label: 'C', p: 3, x: 445, y: 318, combo: 'SSC' },
+        { label: 'S', p: 3, x: 445, y: 364, combo: 'SSS', field: 's3_sss' }
+      ];
+
+      let html = `
+        <defs>
+          <linearGradient id="goldCoin" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#fde047" />
+            <stop offset="100%" stop-color="#f59e0b" />
+          </linearGradient>
+          <linearGradient id="silverCoin" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#e0f2fe" />
+            <stop offset="100%" stop-color="#94a3b8" />
+          </linearGradient>
+          <linearGradient id="iniNode" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#38bdf8" />
+            <stop offset="100%" stop-color="#0284c7" />
+          </linearGradient>
+        </defs>
+      `;
+
+      // Etiquetas de columnas
+      html += `<text x="185" y="18" text-anchor="middle" fill="#0284c7" font-size="12" font-weight="800">M1 (2)</text>`;
+      if (currentStep >= 2) {
+        html += `<text x="315" y="18" text-anchor="middle" fill="#0284c7" font-size="12" font-weight="800">M2 (4)</text>`;
+      }
+      if (currentStep >= 3) {
+        html += `<text x="445" y="18" text-anchor="middle" fill="#0284c7" font-size="12" font-weight="800">M3 (8)</text>`;
+        html += `<text x="550" y="18" text-anchor="middle" fill="#d97706" font-size="13" font-weight="800">&Omega;</text>`;
+      }
+
+      // Determinar si un nodo está en la ruta destacada por el simulador
+      const isComboInM1 = (idx) => highlightedCombo && ((idx === 0 && highlightedCombo[0] === 'C') || (idx === 1 && highlightedCombo[0] === 'S'));
+      const isComboInM2 = (idx) => {
+        if (!highlightedCombo) return false;
+        const map = ['CC', 'CS', 'SC', 'SS'];
+        return highlightedCombo.startsWith(map[idx]);
+      };
+      const isComboInM3 = (combo) => highlightedCombo === combo;
+
+      // Ramas Nivel 1 (Ini -> M1)
+      m1.forEach((n, i) => {
+        const active = isComboInM1(i);
+        html += `<line x1="${ini.x}" y1="${ini.y}" x2="${n.x}" y2="${n.y}"
+          stroke="${active ? '#f59e0b' : '#38bdf8'}"
+          stroke-width="${active ? 5 : 3}"
+          class="tree-edge" />`;
+      });
+
+      // Ramas Nivel 2 (M1 -> M2)
+      if (currentStep >= 2) {
+        m2.forEach((n, i) => {
+          const parent = m1[n.p];
+          const active = isComboInM2(i);
+          html += `<line x1="${parent.x}" y1="${parent.y}" x2="${n.x}" y2="${n.y}"
+            stroke="${active ? '#f59e0b' : '#0ea5e9'}"
+            stroke-width="${active ? 5 : 2.8}"
+            class="tree-edge" />`;
+        });
+      }
+
+      // Ramas Nivel 3 (M2 -> M3)
+      if (currentStep >= 3) {
+        m3.forEach((n) => {
+          const parent = m2[n.p];
+          const active = isComboInM3(n.combo);
+          html += `<line x1="${parent.x}" y1="${parent.y}" x2="${n.x}" y2="${n.y}"
+            stroke="${active ? '#f59e0b' : '#10b981'}"
+            stroke-width="${active ? 5 : 2.4}"
+            class="tree-edge" />`;
+        });
+      }
+
+      // Helper para dibujar moneda
+      const drawCoin = (x, y, label, radius, active = false) => {
+        const isC = label === 'C';
+        const fill = isC ? 'url(#goldCoin)' : 'url(#silverCoin)';
+        const stroke = active ? '#0284c7' : (isC ? '#b45309' : '#475569');
+        return `
+          <g class="tree-node">
+            ${active ? `<circle cx="${x}" cy="${y}" r="${radius + 5}" fill="rgba(56,189,248,0.35)" />` : ''}
+            <circle cx="${x}" cy="${y}" r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="${active ? 3.5 : 2.5}" />
+            <circle cx="${x}" cy="${y}" r="${radius - 4}" fill="none" stroke="rgba(255,255,255,0.65)" stroke-dasharray="3 2" stroke-width="1.2" />
+            <text x="${x}" y="${y + 4.5}" text-anchor="middle" fill="${isC ? '#78350f' : '#1e293b'}" font-size="${radius > 16 ? 13 : 11}" font-weight="800">${label}</text>
+          </g>
+        `;
+      };
+
+      // Nodo Inicial
+      html += `
+        <g class="tree-node">
+          <circle cx="${ini.x}" cy="${ini.y}" r="22" fill="url(#iniNode)" stroke="#0369a1" stroke-width="3" />
+          <text x="${ini.x}" y="${ini.y + 4.5}" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">Ini</text>
+        </g>
+      `;
+
+      // Nodos Nivel 1
+      m1.forEach((n, i) => {
+        html += drawCoin(n.x, n.y, n.label, 19, isComboInM1(i));
+      });
+
+      // Nodos Nivel 2
+      if (currentStep >= 2) {
+        m2.forEach((n, i) => {
+          html += drawCoin(n.x, n.y, n.label, 17, isComboInM2(i));
+        });
+      }
+
+      // Nodos Nivel 3 + Cajas de Espacio Muestral Ω
+      if (currentStep >= 3) {
+        m3.forEach((n, idx) => {
+          const active = isComboInM3(n.combo);
+          html += drawCoin(n.x, n.y, n.label, 14, active);
+
+          // Verificar si esta caja depende de un espacio en blanco del Paso 3
+          const isBlankBox = Boolean(n.field);
+          const blankSolved = !isBlankBox || isFieldCorrect(3, n.field);
+          const displayText = blankSolved ? n.combo : '???';
+
+          let boxFill = '#f0f9ff';
+          let boxStroke = '#7dd3fc';
+          let textColor = '#0c4a6e';
+
+          if (!blankSolved) {
+            boxFill = '#ffffff';
+            boxStroke = '#38bdf8';
+            textColor = '#38bdf8';
+          } else if (active) {
+            boxFill = '#fef08a';
+            boxStroke = '#0284c7';
+            textColor = '#0c4a6e';
+          } else if (step4Solved) {
+            boxFill = '#fef08a';
+            boxStroke = '#eab308';
+            textColor = '#713f12';
+          } else if (isBlankBox && blankSolved) {
+            boxFill = '#ecfdf5';
+            boxStroke = '#10b981';
+            textColor = '#065f46';
+          }
+
+          html += `
+            <g class="tree-node" onclick="highlightPath('${n.combo}')">
+              <rect x="492" y="${n.y - 14}" width="112" height="28" rx="9"
+                fill="${boxFill}" stroke="${boxStroke}" stroke-width="${active ? 3 : 2}"
+                stroke-dasharray="${!blankSolved ? '4 3' : '0'}" />
+              <text x="548" y="${n.y + 4.5}" text-anchor="middle" fill="${textColor}" font-size="13" font-weight="800" letter-spacing="1.5">${displayText}</text>
+            </g>
+          `;
+
+          // Insignias verdes numeradas del 1 al 8 en el Paso 4 resuelto
+          if (step4Solved) {
+            html += `
+              <g>
+                <circle cx="630" cy="${n.y}" r="11" fill="#10b981" />
+                <text x="630" y="${n.y + 4}" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">${idx + 1}</text>
+              </g>
+            `;
+          }
+        });
+      }
+
+      // Banner dorado inferior al resolver el Paso 4
+      if (step4Solved) {
+        html += `
+          <g>
+            <rect x="330" y="380" width="295" height="26" rx="13" fill="#fde047" stroke="#ca8a04" stroke-width="2" />
+            <text x="477" y="397" text-anchor="middle" fill="#713f12" font-size="12.5" font-weight="800">★ n(&Omega;) = 2³ = 8 elementos ★</text>
+          </g>
+        `;
+      }
+
+      svg.innerHTML = html;
+    }
+
+    // Permitir hacer clic en una combinación para resaltar su ruta
+    window.highlightPath = function (combo) {
+      if (currentStep < 3) return;
+      highlightedCombo = highlightedCombo === combo ? null : combo;
+      renderTreeDiagram();
+    };
+
+    /* =========================================================================
+       6. ACTUALIZACIÓN DE BOTONES, ROBOT Y PROGRESO
+       ========================================================================= */
+    let celebratedFinal = false;
+
+    function updateControlsAndFeedback(fromInput = false) {
+      const solved = isStepComplete(currentStep);
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const stepIndicator = document.getElementById('stepIndicator');
+      const progressBar = document.getElementById('progressBar');
+      const robotMessage = document.getElementById('robotMessage');
+      const robotMouth = document.getElementById('robotMouth');
+      const robotAntenna = document.getElementById('robotAntenna');
+      const statusBanner = document.getElementById('stepStatusBanner');
+      const coinSimBox = document.getElementById('coinSimBox');
+
+      // Progreso
+      stepIndicator.textContent = `Paso ${currentStep}/${TOTAL_STEPS}`;
+      progressBar.style.width = `${(currentStep / TOTAL_STEPS) * 100}%`;
+
+      // Botón Atrás
+      if (currentStep > 1) {
+        prevBtn.disabled = false;
+        prevBtn.className = 'px-5 py-2.5 rounded-2xl font-bold text-sm flex items-center gap-2 transition bg-white hover:bg-sky-50 active:scale-95 text-sky-700 border-2 border-sky-300 shadow-sm cursor-pointer';
+      } else {
+        prevBtn.disabled = true;
+        prevBtn.className = 'px-5 py-2.5 rounded-2xl font-bold text-sm flex items-center gap-2 transition bg-white/60 text-sky-400 border border-sky-200 cursor-not-allowed';
+      }
+
+      // Estado del Paso Actual
+      if (solved) {
+        if (currentStep + 1 > highestUnlockedStep && currentStep < TOTAL_STEPS) {
+          highestUnlockedStep = currentStep + 1;
+        }
+        robotMessage.textContent = stepMeta[currentStep].solvedMsg;
+        robotMouth.setAttribute('d', 'M 33 46 Q 40 53 47 46');
+        robotAntenna.setAttribute('fill', '#34d399');
+
+        statusBanner.className = 'mt-5 p-3 rounded-2xl border text-xs sm:text-sm font-semibold flex items-center gap-2.5 transition-all bg-emerald-50 border-emerald-200 text-emerald-800';
+        statusBanner.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-500 text-base"></i><span>¡Paso completado correctamente!</span>';
+
+        nextBtn.disabled = false;
+        if (currentStep < TOTAL_STEPS) {
+          nextBtn.className = 'flex-1 sm:flex-none sm:min-w-[240px] px-6 py-2.5 rounded-2xl font-display font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 active:scale-95 text-white cursor-pointer border-2 border-sky-400 btn-unlocked';
+          nextBtn.innerHTML = '¡Siguiente Paso! <i class="fa-solid fa-chevron-right"></i>';
+        } else {
+          nextBtn.className = 'flex-1 sm:flex-none sm:min-w-[240px] px-6 py-2.5 rounded-2xl font-display font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 active:scale-95 text-white cursor-pointer border-2 border-emerald-400 shadow-lg';
+          nextBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> Reiniciar Simulación';
+
+          coinSimBox.classList.remove('hidden');
+          if (fromInput && !celebratedFinal) {
+            celebratedFinal = true;
+            playSuccessChime(true);
+            launchConfetti();
+          }
+        }
+      } else {
+        robotMessage.textContent = stepMeta[currentStep].introMsg;
+        robotMouth.setAttribute('d', 'M 35 48 Q 40 48 45 48');
+        robotAntenna.setAttribute('fill', '#fbbf24');
+
+        statusBanner.className = 'mt-5 p-3 rounded-2xl border text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all bg-sky-50 border-sky-200 text-sky-800';
+        statusBanner.innerHTML = '<i class="fa-solid fa-pen-to-square text-sky-500 text-base"></i><span>Completa los espacios resaltados para desbloquear el siguiente paso.</span>';
+
+        nextBtn.disabled = true;
+        nextBtn.className = 'flex-1 sm:flex-none sm:min-w-[240px] px-6 py-2.5 rounded-2xl font-display font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition bg-sky-300/70 text-white cursor-not-allowed border-2 border-sky-300';
+        nextBtn.innerHTML = '<i class="fa-solid fa-lock"></i> Completa los espacios';
+
+        if (currentStep < TOTAL_STEPS) {
+          coinSimBox.classList.add('hidden');
+        }
+      }
+    }
+
+    // Navegación
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      if (currentStep > 1) {
+        currentStep--;
+        highlightedCombo = null;
+        renderStepsPanel();
+        renderTreeDiagram();
+        updateControlsAndFeedback(false);
+      }
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      if (!isStepComplete(currentStep)) return;
+      if (currentStep < TOTAL_STEPS) {
+        currentStep++;
+        highlightedCombo = null;
+        renderStepsPanel();
+        renderTreeDiagram();
+        updateControlsAndFeedback(false);
+        playSuccessChime(false);
+      } else {
+        // Reiniciar simulación completa
+        Object.keys(userAnswers).forEach((k) => (userAnswers[k] = ''));
+        currentStep = 1;
+        highestUnlockedStep = 1;
+        highlightedCombo = null;
+        celebratedFinal = false;
+        document.getElementById('coinSimBox').classList.add('hidden');
+        clearDrawingCanvas();
+        renderStepsPanel();
+        renderTreeDiagram();
+        updateControlsAndFeedback(false);
+      }
+    });
+
+    // Botón de Pista
+    document.getElementById('hintBtn').addEventListener('click', () => {
+      const robotMessage = document.getElementById('robotMessage');
+      robotMessage.innerHTML = `<span class="text-sky-700 font-bold"><i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i> ${stepMeta[currentStep].hint}</span>`;
+    });
+
+    /* =========================================================================
+       7. SIMULADOR INTERACTIVO DE LANZAMIENTO DE 3 MONEDAS (BONUS FINAL)
+       ========================================================================= */
+    document.getElementById('tossCoinsBtn').addEventListener('click', () => {
+      const results = [0, 1, 2].map(() => (Math.random() < 0.5 ? 'C' : 'S'));
+      const combo = results.join('');
+      const display = document.getElementById('simCoinsDisplay');
+      const resultText = document.getElementById('simResultText');
+
+      display.innerHTML = results
+        .map((r) => {
+          const isC = r === 'C';
+          return `<div class="coin-spin w-10 h-10 rounded-full ${
+            isC
+              ? 'bg-amber-400 border-2 border-amber-600 text-amber-950'
+              : 'bg-slate-200 border-2 border-slate-500 text-slate-800'
+          } font-extrabold flex items-center justify-center shadow">${r}</div>`;
+        })
+        .join('');
+
+      const indexInSpace = ALL_COMBOS.indexOf(combo) + 1;
+      resultText.innerHTML = `Resultado: <strong class="text-sky-900">${combo}</strong> (Elemento #${indexInSpace} de 8 en &Omega;)`;
+
+      highlightedCombo = combo;
+      renderTreeDiagram();
+      playSuccessChime(false);
+    });
+
+    /* =========================================================================
+       8. HERRAMIENTAS DE DIBUJO SOBRE EL DIAGRAMA (SELECTOR, LÁPIZ, RESALTADOR)
+       ========================================================================= */
+    const drawCanvas = document.getElementById('drawCanvas');
+    const drawCtx = drawCanvas.getContext('2d');
+    let currentTool = 'selector';
+    let isDrawing = false;
+
+    function resizeDrawCanvas() {
+      const wrapper = document.getElementById('diagramWrapper');
+      const rect = wrapper.getBoundingClientRect();
+      // Guardar contenido actual antes de redimensionar
+      const temp = document.createElement('canvas');
+      temp.width = drawCanvas.width;
+      temp.height = drawCanvas.height;
+      if (drawCanvas.width > 0 && drawCanvas.height > 0) {
+        temp.getContext('2d').drawImage(drawCanvas, 0, 0);
+      }
+      drawCanvas.width = rect.width;
+      drawCanvas.height = rect.height;
+      if (temp.width > 0 && temp.height > 0) {
+        drawCtx.drawImage(temp, 0, 0, drawCanvas.width, drawCanvas.height);
+      }
+    }
+
+    function clearDrawingCanvas() {
+      drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+    }
+
+    document.querySelectorAll('.tool-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentTool = btn.dataset.tool;
+        document.querySelectorAll('.tool-btn').forEach((b) => {
+          b.className = 'tool-btn px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition text-sky-700 hover:bg-sky-100';
+        });
+        btn.className = 'tool-btn px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition bg-sky-500 text-white shadow-sm';
+
+        if (currentTool === 'selector') {
+          drawCanvas.classList.remove('tool-active');
+          drawCanvas.classList.add('tool-inactive');
+        } else {
+          drawCanvas.classList.remove('tool-inactive');
+          drawCanvas.classList.add('tool-active');
+        }
+      });
+    });
+
+    document.getElementById('clearDrawBtn').addEventListener('click', clearDrawingCanvas);
+
+    function getPointerPos(evt) {
+      const rect = drawCanvas.getBoundingClientRect();
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    function startDraw(evt) {
+      if (currentTool === 'selector') return;
+      evt.preventDefault();
+      isDrawing = true;
+      const pos = getPointerPos(evt);
+      drawCtx.beginPath();
+      drawCtx.moveTo(pos.x, pos.y);
+      drawCtx.lineCap = 'round';
+      drawCtx.lineJoin = 'round';
+
+      if (currentTool === 'pencil') {
+        drawCtx.strokeStyle = '#0284c7';
+        drawCtx.lineWidth = 3;
+        drawCtx.globalAlpha = 1;
+      } else if (currentTool === 'highlighter') {
+        drawCtx.strokeStyle = '#fde047';
+        drawCtx.lineWidth = 14;
+        drawCtx.globalAlpha = 0.35;
+      }
+    }
+
+    function moveDraw(evt) {
+      if (!isDrawing) return;
+      evt.preventDefault();
+      const pos = getPointerPos(evt);
+      drawCtx.lineTo(pos.x, pos.y);
+      drawCtx.stroke();
+    }
+
+    function stopDraw() {
+      if (!isDrawing) return;
+      isDrawing = false;
+      drawCtx.closePath();
+    }
+
+    drawCanvas.addEventListener('mousedown', startDraw);
+    drawCanvas.addEventListener('mousemove', moveDraw);
+    window.addEventListener('mouseup', stopDraw);
+
+    drawCanvas.addEventListener('touchstart', startDraw, { passive: false });
+    drawCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+    window.addEventListener('touchend', stopDraw);
+
+    /* =========================================================================
+       9. ANIMACIÓN DE CONFETI CELESTE Y DORADO
+       ========================================================================= */
+    function launchConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#38bdf8', '#0ea5e9', '#fde047', '#34d399', '#7dd3fc', '#f59e0b'];
+      const particles = Array.from({ length: 85 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 140,
+        size: 6 + Math.random() * 6,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 2.5 + Math.random() * 4.5,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.2,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+
+      let frames = 0;
+      function animateConfetti() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        });
+        frames++;
+        if (frames < 150) {
+          requestAnimationFrame(animateConfetti);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      animateConfetti();
+    }
+
+    /* =========================================================================
+       10. INICIALIZACIÓN AL CARGAR LA PÁGINA
+       ========================================================================= */
+    window.addEventListener('resize', resizeDrawCanvas);
+    window.onload = function () {
+      renderStepsPanel();
+      renderTreeDiagram();
+      updateControlsAndFeedback(false);
+      resizeDrawCanvas();
+      updateMusicUI();
+    };
+  </script>
+</body>
+</html>
